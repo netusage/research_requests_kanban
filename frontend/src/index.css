@@ -1,0 +1,19 @@
+/*
+ * Tailwind v4, imported selectively: theme tokens + utility classes only.
+ * Preflight (Tailwind's own CSS reset) is intentionally NOT imported —
+ * MUI's <CssBaseline /> is the single source of base/reset styles, so the
+ * two resets don't fight each other. Tailwind here is a layout utility on
+ * top of MUI, not a competing design system.
+ */
+@import "tailwindcss/theme.css" layer(theme);
+@import "tailwindcss/utilities.css" layer(utilities);
+
+html,
+body,
+#root {
+  height: 100%;
+}
+
+body {
+  margin: 0;
+}
