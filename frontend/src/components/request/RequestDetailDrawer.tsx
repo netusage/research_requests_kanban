@@ -54,9 +54,9 @@ export function RequestDetailDrawer() {
 
   return (
     <Drawer anchor="right" open={open} onClose={handleClose}>
-      <Box className="w-96 p-4 flex flex-col h-full">
+      <Box className="w-96 flex flex-col h-full" sx={{ p: 2 }}>
         {request && (
-          <>
+          <Stack spacing={2.5} sx={{ height: '100%' }}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
               <Typography variant="h6" className="pr-2">
                 {request.title}
@@ -66,25 +66,24 @@ export function RequestDetailDrawer() {
               </IconButton>
             </Stack>
 
-            <Stack direction="row" spacing={1} className="mt-2">
+            <Stack direction="row" spacing={1}>
               <Chip size="small" label={request.status} />
               <Chip size="small" label={request.priority} />
             </Stack>
 
             {request.description && (
-              <Typography variant="body2" color="text.secondary" className="mt-3 whitespace-pre-wrap">
+              <Typography variant="body2" color="text.secondary" className="whitespace-pre-wrap">
                 {request.description}
               </Typography>
             )}
 
-            <Typography variant="caption" color="text.secondary" className="mt-3">
+            <Typography variant="caption" color="text.secondary">
               Requested by {request.requesterName} · {new Date(request.createdAt).toLocaleString()}
             </Typography>
 
             <TextField
               select
               label="Assignee"
-              className="mt-4"
               value={request.assigneeId ?? UNASSIGNED}
               onChange={(e) => handleAssigneeChange(e.target.value)}
               disabled={setAssignee.isPending}
@@ -98,10 +97,10 @@ export function RequestDetailDrawer() {
               ))}
             </TextField>
 
-            <Divider className="my-4" />
+            <Divider />
 
             <Typography variant="subtitle2">Comments</Typography>
-            <Stack spacing={1.5} className="mt-2 overflow-y-auto flex-1">
+            <Stack spacing={1.5} className="overflow-y-auto flex-1">
               {request.comments.length === 0 && (
                 <Typography variant="body2" color="text.secondary">
                   No comments yet.
@@ -112,14 +111,14 @@ export function RequestDetailDrawer() {
                   <Typography variant="caption" color="text.secondary">
                     {memberName(comment.authorId)} · {new Date(comment.createdAt).toLocaleString()}
                   </Typography>
-                  <Typography variant="body2" className="whitespace-pre-wrap">
+                  <Typography variant="body2" className="whitespace-pre-wrap mt-0.5">
                     {comment.text}
                   </Typography>
                 </Box>
               ))}
             </Stack>
 
-            <Stack spacing={1} className="mt-3">
+            <Stack spacing={1} sx={{ mb: 2 }}>
               <TextField
                 select
                 label="Comment as"
@@ -153,7 +152,7 @@ export function RequestDetailDrawer() {
                 Add comment
               </Button>
             </Stack>
-          </>
+          </Stack>
         )}
       </Box>
     </Drawer>
