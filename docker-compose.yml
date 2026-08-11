@@ -21,7 +21,7 @@ services:
       ASPNETCORE_URLS: http://+:8080
       Mongo__ConnectionString: mongodb://mongo:27017
       Mongo__DatabaseName: research_requests
-      Cors__AllowedOrigin: http://localhost:5174
+      Cors__AllowedOrigin: http://localhost
     ports:
       - "5050:8080"
     depends_on:
@@ -31,14 +31,11 @@ services:
   frontend:
     build:
       context: ./frontend
+      args:
+        VITE_API_BASE_URL: http://localhost:5050/api/v1
     restart: unless-stopped
-    environment:
-      VITE_API_BASE_URL: http://localhost:5050/api/v1
     ports:
-      - "5174:5173"
-    volumes:
-      - ./frontend:/app
-      - /app/node_modules
+      - "80:80"
     depends_on:
       - backend
 

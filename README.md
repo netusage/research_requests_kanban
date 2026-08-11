@@ -12,7 +12,7 @@ Full design/architecture details, API contract, and the decisions behind them: [
 docker compose up -d
 ```
 
-- Frontend: http://localhost:5174
+- Frontend: http://localhost
 - Backend API: http://localhost:5050/api/v1 (Swagger UI at `/swagger` in Development)
 - MongoDB: `localhost:27017` (seeded with a starter team roster on first run)
 
@@ -26,7 +26,7 @@ Add `-v` to also drop the Mongo data volume.
 
 ### Ports
 
-Host ports are non-default to avoid common local conflicts: 5050 instead of 5000 (macOS AirPlay Receiver squats on 5000), 5174 instead of 5173 (in case another project is already using it). Change them in [docker-compose.yml](docker-compose.yml) if they clash with something else on your machine.
+Host ports: frontend on 80 (`http://localhost`), backend on 5050 instead of 5000 (macOS AirPlay Receiver squats on 5000). Change them in [docker-compose.yml](docker-compose.yml) if they clash with something else on your machine.
 
 ## Running without Docker
 
