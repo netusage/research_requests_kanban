@@ -10,12 +10,15 @@ import Stack from '@mui/material/Stack'
 import TextField from '@mui/material/TextField'
 import Typography from '@mui/material/Typography'
 import CloseIcon from '@mui/icons-material/Close'
-import { useAddComment, useSetAssignee } from '../../queries/mutations'
+import type { RequestStatus } from '../../api/types'
+import { useAddComment, useChangeStatus, useSetAssignee } from '../../queries/mutations'
 import { useRequestsQuery } from '../../queries/useRequestsQuery'
 import { useTeamMembersQuery } from '../../queries/useTeamMembersQuery'
 import { useUiStore } from '../../store/uiStore'
+import { STATUS_COLUMNS, getAllowedTransitions } from '../board/statusTransitions'
 
 const UNASSIGNED = '__unassigned__'
+const statusLabel = (status: RequestStatus) => STATUS_COLUMNS.find((c) => c.id === status)?.label ?? status
 
 export function RequestDetailDrawer() {
   const detailRequestId = useUiStore((s) => s.detailRequestId)
@@ -25,6 +28,7 @@ export function RequestDetailDrawer() {
   const { data: teamMembers } = useTeamMembersQuery()
   const setAssignee = useSetAssignee()
   const addComment = useAddComment()
+  const changeStatus = useChangeStatus()
 
   const [commentAuthorId, setCommentAuthorId] = useState('')
   const [commentText, setCommentText] = useState('')
@@ -40,6 +44,11 @@ export function RequestDetailDrawer() {
   function handleAssigneeChange(value: string) {
     if (!request) return
     setAssignee.mutate({ id: request.id, assigneeId: value === UNASSIGNED ? null : value })
+  }
+
+  function handleStatusChange(status: RequestStatus) {
+    if (!request || status === request.status) return
+    changeStatus.mutate({ id: request.id, status })
   }
 
   function handleAddComment() {
@@ -66,10 +75,28 @@ export function RequestDetailDrawer() {
               </IconButton>
             </Stack>
 
-            <Stack direction="row" spacing={1}>
-              <Chip size="small" label={request.status} />
-              <Chip size="small" label={request.priority} />
-            </Stack>
+            <Chip size="small" label={request.priority} sx={{ alignSelf: 'flex-start' }} />
+
+            <TextField
+              select
+              label="Status"
+              value={request.status}
+              onChange={(e) => handleStatusChange(e.target.value as RequestStatus)}
+              disabled={changeStatus.isPending || getAllowedTransitions(request.status).length === 0}
+              helperText={
+                getAllowedTransitions(request.status).length === 0
+                  ? 'Done requests are final and cannot be moved.'
+                  : undefined
+              }
+              fullWidth
+            >
+              <MenuItem value={request.status}>{statusLabel(request.status)}</MenuItem>
+              {getAllowedTransitions(request.status).map((status) => (
+                <MenuItem key={status} value={status}>
+                  {statusLabel(status)}
+                </MenuItem>
+              ))}
+            </TextField>
 
             {request.description && (
               <Typography variant="body2" color="text.secondary" className="whitespace-pre-wrap">

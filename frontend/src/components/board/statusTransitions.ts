@@ -16,6 +16,10 @@ export function isTransitionAllowed(from: RequestStatus, to: RequestStatus): boo
   return ALLOWED_TRANSITIONS[from].includes(to)
 }
 
+export function getAllowedTransitions(from: RequestStatus): RequestStatus[] {
+  return ALLOWED_TRANSITIONS[from]
+}
+
 export const STATUS_COLUMNS: { id: RequestStatus; label: string }[] = [
   { id: 'New', label: 'New' },
   { id: 'InProgress', label: 'In Progress' },
