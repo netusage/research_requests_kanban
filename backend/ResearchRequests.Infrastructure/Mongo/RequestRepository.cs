@@ -52,11 +52,40 @@ public class RequestRepository(MongoContext context) : IRequestRepository
         return document is null ? null : ToDomain(document);
     }
 
-    public async Task ReplaceAsync(Request request)
+    public Task UpdateStatusAsync(string id, RequestStatus status, DateTime updatedAt)
     {
-        var document = ToDocument(request);
-        await context.Requests.ReplaceOneAsync(r => r.Id == request.Id, document);
+        var update = Builders<RequestDocument>.Update
+            .Set(r => r.Status, status)
+            .Set(r => r.UpdatedAt, updatedAt);
+
+        return context.Requests.UpdateOneAsync(r => r.Id == id, update);
     }
+
+    public Task UpdateAssigneeAsync(string id, string? assigneeId, DateTime updatedAt)
+    {
+        var update = Builders<RequestDocument>.Update
+            .Set(r => r.AssigneeId, assigneeId)
+            .Set(r => r.UpdatedAt, updatedAt);
+
+        return context.Requests.UpdateOneAsync(r => r.Id == id, update);
+    }
+
+    public Task AppendCommentAsync(string id, Comment comment, DateTime updatedAt)
+    {
+        var update = Builders<RequestDocument>.Update
+            .Push(r => r.Comments, ToDocument(comment))
+            .Set(r => r.UpdatedAt, updatedAt);
+
+        return context.Requests.UpdateOneAsync(r => r.Id == id, update);
+    }
+
+    private static CommentDocument ToDocument(Comment comment) => new()
+    {
+        Id = comment.Id,
+        AuthorId = comment.AuthorId,
+        Text = comment.Text,
+        CreatedAt = comment.CreatedAt,
+    };
 
     private static RequestDocument ToDocument(Request request) => new()
     {
@@ -67,13 +96,7 @@ public class RequestRepository(MongoContext context) : IRequestRepository
         Status = request.Status,
         RequesterName = request.RequesterName,
         AssigneeId = request.AssigneeId,
-        Comments = request.Comments.Select(c => new CommentDocument
-        {
-            Id = c.Id,
-            AuthorId = c.AuthorId,
-            Text = c.Text,
-            CreatedAt = c.CreatedAt,
-        }).ToList(),
+        Comments = request.Comments.Select(ToDocument).ToList(),
         CreatedAt = request.CreatedAt,
         UpdatedAt = request.UpdatedAt,
     };

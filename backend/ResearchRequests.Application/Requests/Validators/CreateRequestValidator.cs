@@ -1,4 +1,5 @@
 using FluentValidation;
+using ResearchRequests.Application.Common;
 using ResearchRequests.Application.Requests.Commands;
 using ResearchRequests.Domain.Enums;
 
@@ -17,12 +18,13 @@ public class CreateRequestValidator : AbstractValidator<CreateRequestCommand>
 
         RuleFor(x => x.Priority)
             .NotEmpty().WithMessage("Priority is required.")
-            .Must(BeAValidPriority).WithMessage("Priority must be one of: Low, Medium, High.");
+            .Must(BeAValidPriority)
+            .WithMessage($"Priority must be one of: {EnumParsing.AllowedValues<Priority>()}.");
 
         RuleFor(x => x.RequesterName)
             .NotEmpty().WithMessage("Requester name is required.")
             .MaximumLength(100).WithMessage("Requester name must be 100 characters or fewer.");
     }
 
-    private static bool BeAValidPriority(string value) => Enum.TryParse<Priority>(value, ignoreCase: true, out _);
+    private static bool BeAValidPriority(string value) => EnumParsing.TryParseName<Priority>(value, out _);
 }

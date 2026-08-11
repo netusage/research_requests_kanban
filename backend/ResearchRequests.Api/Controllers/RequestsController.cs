@@ -1,6 +1,7 @@
 using FluentValidation.Results;
 using Microsoft.AspNetCore.Mvc;
 using ResearchRequests.Api.Dtos;
+using ResearchRequests.Application.Common;
 using ResearchRequests.Application.Common.Exceptions;
 using ResearchRequests.Application.Requests;
 using ResearchRequests.Application.Requests.Commands;
@@ -80,14 +81,13 @@ public class RequestsController(RequestService requestService) : ControllerBase
             return null;
         }
 
-        if (Enum.TryParse<TEnum>(value, ignoreCase: true, out var parsed))
+        if (EnumParsing.TryParseName<TEnum>(value, out var parsed))
         {
             return parsed;
         }
 
-        var allowedValues = string.Join(", ", Enum.GetNames<TEnum>());
         throw new ValidationException(
             "VALIDATION_ERROR",
-            [new ValidationFailure(fieldName, $"{fieldName} must be one of: {allowedValues}.")]);
+            [new ValidationFailure(fieldName, $"{fieldName} must be one of: {EnumParsing.AllowedValues<TEnum>()}.")]);
     }
 }

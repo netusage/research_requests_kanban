@@ -58,6 +58,49 @@ public class CreateRequestValidatorTests
         result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateRequestCommand.Priority));
     }
 
+    // Enum.TryParse would accept every one of these: the numeric forms map to a
+    // member's underlying value, and the comma-separated lists are parsed as
+    // flag combinations. None of them is a priority a client may send.
+    [Theory]
+    [InlineData("7")]
+    [InlineData("0")]
+    [InlineData("-1")]
+    [InlineData("Low, High")]
+    [InlineData("Low,High")]
+    public void Validate_WithNumericOrCombinedPriority_Fails(string priority)
+    {
+        var command = new CreateRequestCommand
+        {
+            Title = "Valid title",
+            Priority = priority,
+            RequesterName = "Jane Doe",
+        };
+
+        var result = _validator.Validate(command);
+
+        result.IsValid.Should().BeFalse();
+        result.Errors.Should().Contain(e => e.PropertyName == nameof(CreateRequestCommand.Priority));
+    }
+
+    [Theory]
+    [InlineData("Low")]
+    [InlineData("medium")]
+    [InlineData("HIGH")]
+    [InlineData(" High ")]
+    public void Validate_WithDeclaredPriorityName_Succeeds(string priority)
+    {
+        var command = new CreateRequestCommand
+        {
+            Title = "Valid title",
+            Priority = priority,
+            RequesterName = "Jane Doe",
+        };
+
+        var result = _validator.Validate(command);
+
+        result.IsValid.Should().BeTrue();
+    }
+
     [Fact]
     public void Validate_WithEmptyRequesterName_Fails()
     {

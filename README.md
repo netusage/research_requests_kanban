@@ -77,3 +77,49 @@ dotnet test
 cd frontend
 npm run test
 ```
+
+## Decisions
+
+**Prompts used** (Claude Code [Sonnet 5]):
+
+```
+Attached is a product requirements for a "Research requests management system" a client needs.
+Your aim is to write a full-system design spec for the dev team ready for implementation. 
+I want to find tune the requirements together with you, before we write the design spec.
+The design spec will be then reviewed before implementation.
+
+Few inputs before we start:
+The Backend should be implemented using .Net Core
+API should be RESTfull 
+
+The Frontend using React+Vite, use LTS version
+Database: MongoDB (as the instinct choice, as input reaserach requests, are very likly to stay simple JSON format)
+UI state mangement: Zustand
+UI Cache system: Tanstack/query
+Error handling: API requests GET/POST/Patch should be all try/catched - Error display with none-distructive toaster. 
+Use MUI as design system
+Local deployment: Docker + Docker-Compose
+
+
+As for the UI,  my own instinct is to make it a kanban board, similar to JIRA/Manday.
+But I'll be have to hear other alternativs
+```
+```
+write a script that creates and injects a small dataset of 100 test research requests. add execution instructions to readme
+```
+```
+allow tikets transition between statuses directly from the sidebar, add a DD with allowed statuses for transition
+```
+```
+frontend docker should build the artifacts (npm run build) rathe then running the dev server. add nginx proxy to serve the dist static folder, add nginx.conf to proxy FE request to API port 
+```
+```
+run final code-review for the entire solution over the last commits, see what can be improved, take special attention on: backend requests validators, unit-tests and error-handling 
+```
+
+**Trade-offs** (see [docs/DESIGN_SPEC.md](docs/DESIGN_SPEC.md) §12 for detail):
+- No authentication — open system by design for v1
+- No search or pagination — dataset size doesn't need it yet
+- Live sync via polling, not WebSockets
+- No optimistic-concurrency check — concurrent edits are last-write-wins
+- Logging only, no metrics/tracing

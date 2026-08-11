@@ -53,6 +53,55 @@ public class RequestsApiTests : IDisposable
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
+    // "7" and "Low, High" are both accepted by Enum.TryParse — the first as an
+    // underlying value, the second as a flag combination — and would otherwise
+    // be stored as a priority the client never sent.
+    [Theory]
+    [InlineData("7")]
+    [InlineData("0")]
+    [InlineData("Low, High")]
+    public async Task Create_WithNonMemberPriority_Returns400(string priority)
+    {
+        var response = await _client.PostAsJsonAsync("/api/v1/requests", new
+        {
+            title = "Clean up dataset X",
+            priority,
+            requesterName = "Jane Doe",
+        });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var body = await response.Content.ReadFromJsonAsync<ErrorResponseDto>();
+        body!.Error.Code.Should().Be("VALIDATION_ERROR");
+    }
+
+    [Fact]
+    public async Task List_WithNonMemberPriorityFilter_Returns400()
+    {
+        var response = await _client.GetAsync("/api/v1/requests?priority=99");
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+    }
+
+    [Fact]
+    public async Task ChangeStatus_WithNonMemberStatus_Returns400()
+    {
+        var createResponse = await _client.PostAsJsonAsync("/api/v1/requests", new
+        {
+            title = "Numeric status",
+            priority = "Low",
+            requesterName = "Jane Doe",
+        });
+        var created = await createResponse.Content.ReadFromJsonAsync<RequestDto>();
+
+        var response = await _client.PatchAsJsonAsync($"/api/v1/requests/{created!.Id}/status", new { status = "5" });
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
+
+        var body = await response.Content.ReadFromJsonAsync<ErrorResponseDto>();
+        body!.Error.Code.Should().Be("VALIDATION_ERROR");
+    }
+
     [Fact]
     public async Task ChangeStatus_DoneToNew_Returns409()
     {

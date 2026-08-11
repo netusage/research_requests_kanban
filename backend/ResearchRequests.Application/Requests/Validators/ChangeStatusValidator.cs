@@ -1,4 +1,5 @@
 using FluentValidation;
+using ResearchRequests.Application.Common;
 using ResearchRequests.Application.Requests.Commands;
 using ResearchRequests.Domain.Enums;
 
@@ -10,8 +11,9 @@ public class ChangeStatusValidator : AbstractValidator<ChangeStatusCommand>
     {
         RuleFor(x => x.Status)
             .NotEmpty().WithMessage("Status is required.")
-            .Must(BeAValidStatus).WithMessage("Status must be one of: New, InProgress, Done.");
+            .Must(BeAValidStatus)
+            .WithMessage($"Status must be one of: {EnumParsing.AllowedValues<RequestStatus>()}.");
     }
 
-    private static bool BeAValidStatus(string value) => Enum.TryParse<RequestStatus>(value, ignoreCase: true, out _);
+    private static bool BeAValidStatus(string value) => EnumParsing.TryParseName<RequestStatus>(value, out _);
 }

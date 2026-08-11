@@ -4,6 +4,13 @@ import { requestsApi } from '../api/requests'
 import type { RequestStatus } from '../api/types'
 import { useUiStore } from '../store/uiStore'
 
+export const CHANGE_STATUS_MUTATION_KEY = ['requests', 'changeStatus']
+
+export interface ChangeStatusVariables {
+  id: string
+  status: RequestStatus
+}
+
 function useApiErrorToast() {
   const pushToast = useUiStore((s) => s.pushToast)
   return (error: unknown) => {
@@ -12,48 +19,59 @@ function useApiErrorToast() {
   }
 }
 
-export function useCreateRequest() {
+function useInvalidateRequests() {
   const queryClient = useQueryClient()
+  return async () => {
+    await Promise.all([
+      queryClient.invalidateQueries({ queryKey: ['requests'] }),
+      queryClient.invalidateQueries({ queryKey: ['request'] }),
+    ])
+  }
+}
+
+export function useCreateRequest() {
+  const invalidateRequests = useInvalidateRequests()
   const onError = useApiErrorToast()
 
   return useMutation({
     mutationFn: requestsApi.create,
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['requests'] }),
+    onSuccess: invalidateRequests,
     onError,
   })
 }
 
 export function useChangeStatus() {
-  const queryClient = useQueryClient()
+  const invalidateRequests = useInvalidateRequests()
   const onError = useApiErrorToast()
 
   return useMutation({
-    mutationFn: ({ id, status }: { id: string; status: RequestStatus }) => requestsApi.changeStatus(id, status),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['requests'] }),
+    mutationKey: CHANGE_STATUS_MUTATION_KEY,
+    mutationFn: ({ id, status }: ChangeStatusVariables) => requestsApi.changeStatus(id, status),
+    onSuccess: invalidateRequests,
     onError,
   })
 }
 
 export function useSetAssignee() {
-  const queryClient = useQueryClient()
+  const invalidateRequests = useInvalidateRequests()
   const onError = useApiErrorToast()
 
   return useMutation({
     mutationFn: ({ id, assigneeId }: { id: string; assigneeId: string | null }) =>
       requestsApi.setAssignee(id, assigneeId),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['requests'] }),
+    onSuccess: invalidateRequests,
     onError,
   })
 }
 
 export function useAddComment() {
-  const queryClient = useQueryClient()
+  const invalidateRequests = useInvalidateRequests()
   const onError = useApiErrorToast()
 
   return useMutation({
     mutationFn: ({ id, authorId, text }: { id: string; authorId: string; text: string }) =>
       requestsApi.addComment(id, authorId, text),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ['requests'] }),
+    onSuccess: invalidateRequests,
     onError,
   })
 }

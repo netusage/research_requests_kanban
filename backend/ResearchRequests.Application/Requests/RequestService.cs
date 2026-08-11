@@ -25,7 +25,7 @@ public class RequestService(
         {
             Title = command.Title.Trim(),
             Description = command.Description?.Trim(),
-            Priority = Enum.Parse<Priority>(command.Priority, ignoreCase: true),
+            Priority = EnumParsing.ParseName<Priority>(command.Priority),
             Status = RequestStatus.New,
             RequesterName = command.RequesterName.Trim(),
             CreatedAt = now,
@@ -54,7 +54,7 @@ public class RequestService(
         await ValidateOrThrowAsync(changeStatusValidator, command);
 
         var request = await GetByIdOrThrowAsync(id);
-        var newStatus = Enum.Parse<RequestStatus>(command.Status, ignoreCase: true);
+        var newStatus = EnumParsing.ParseName<RequestStatus>(command.Status);
 
         if (!RequestStatusTransitionRules.IsAllowed(request.Status, newStatus))
         {
@@ -64,9 +64,11 @@ public class RequestService(
                 new { from = request.Status.ToString(), to = newStatus.ToString() });
         }
 
+        var now = DateTime.UtcNow;
+        await requestRepository.UpdateStatusAsync(id, newStatus, now);
+
         request.Status = newStatus;
-        request.UpdatedAt = DateTime.UtcNow;
-        await requestRepository.ReplaceAsync(request);
+        request.UpdatedAt = now;
         return request;
     }
 
@@ -79,9 +81,11 @@ public class RequestService(
             await EnsureActiveTeamMemberAsync(assigneeId, "assigneeId", "Assignee");
         }
 
+        var now = DateTime.UtcNow;
+        await requestRepository.UpdateAssigneeAsync(id, assigneeId, now);
+
         request.AssigneeId = assigneeId;
-        request.UpdatedAt = DateTime.UtcNow;
-        await requestRepository.ReplaceAsync(request);
+        request.UpdatedAt = now;
         return request;
     }
 
@@ -92,15 +96,19 @@ public class RequestService(
         var request = await GetByIdOrThrowAsync(id);
         await EnsureActiveTeamMemberAsync(command.AuthorId, "authorId", "Comment author");
 
-        request.Comments.Add(new Comment
+        var now = DateTime.UtcNow;
+        var comment = new Comment
         {
             Id = Guid.NewGuid().ToString(),
             AuthorId = command.AuthorId,
             Text = command.Text.Trim(),
-            CreatedAt = DateTime.UtcNow,
-        });
-        request.UpdatedAt = DateTime.UtcNow;
-        await requestRepository.ReplaceAsync(request);
+            CreatedAt = now,
+        };
+
+        await requestRepository.AppendCommentAsync(id, comment, now);
+
+        request.Comments.Add(comment);
+        request.UpdatedAt = now;
         return request;
     }
 

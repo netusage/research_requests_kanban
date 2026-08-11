@@ -18,6 +18,8 @@ export const requestsApi = {
   list: (params: ListRequestsParams) =>
     apiClient.get<ListResponse>(`/requests${buildListQuery(params)}`).then((r) => r.items),
 
+  getById: (id: string) => apiClient.get<RequestItem>(`/requests/${id}`),
+
   create: (input: CreateRequestInput) => apiClient.post<RequestItem>('/requests', input),
 
   changeStatus: (id: string, status: RequestStatus) =>

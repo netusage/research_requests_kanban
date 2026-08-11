@@ -2,6 +2,7 @@ import { useState } from 'react'
 import Box from '@mui/material/Box'
 import Button from '@mui/material/Button'
 import Chip from '@mui/material/Chip'
+import CircularProgress from '@mui/material/CircularProgress'
 import Divider from '@mui/material/Divider'
 import Drawer from '@mui/material/Drawer'
 import IconButton from '@mui/material/IconButton'
@@ -12,7 +13,7 @@ import Typography from '@mui/material/Typography'
 import CloseIcon from '@mui/icons-material/Close'
 import type { RequestStatus } from '../../api/types'
 import { useAddComment, useChangeStatus, useSetAssignee } from '../../queries/mutations'
-import { useRequestsQuery } from '../../queries/useRequestsQuery'
+import { useRequestQuery } from '../../queries/useRequestQuery'
 import { useTeamMembersQuery } from '../../queries/useTeamMembersQuery'
 import { useUiStore } from '../../store/uiStore'
 import { STATUS_COLUMNS, getAllowedTransitions } from '../board/statusTransitions'
@@ -24,7 +25,7 @@ export function RequestDetailDrawer() {
   const detailRequestId = useUiStore((s) => s.detailRequestId)
   const closeDetail = useUiStore((s) => s.closeDetail)
 
-  const { data: requests } = useRequestsQuery()
+  const { data: request, isLoading, isError } = useRequestQuery(detailRequestId)
   const { data: teamMembers } = useTeamMembersQuery()
   const setAssignee = useSetAssignee()
   const addComment = useAddComment()
@@ -33,8 +34,9 @@ export function RequestDetailDrawer() {
   const [commentAuthorId, setCommentAuthorId] = useState('')
   const [commentText, setCommentText] = useState('')
 
-  const request = requests?.find((r) => r.id === detailRequestId) ?? null
-  const open = request !== null
+  // Driven by the store alone — whether the request is loaded, or still
+  // matches the board's filters, must not decide the drawer's visibility.
+  const open = detailRequestId !== null
 
   function handleClose() {
     setCommentText('')
@@ -64,6 +66,23 @@ export function RequestDetailDrawer() {
   return (
     <Drawer anchor="right" open={open} onClose={handleClose}>
       <Box className="w-96 flex flex-col h-full" sx={{ p: 2 }}>
+        {isLoading && (
+          <Box className="flex items-center justify-center h-full">
+            <CircularProgress />
+          </Box>
+        )}
+
+        {isError && (
+          <Stack spacing={2}>
+            <Stack direction="row" sx={{ justifyContent: 'flex-end' }}>
+              <IconButton onClick={handleClose} size="small">
+                <CloseIcon fontSize="small" />
+              </IconButton>
+            </Stack>
+            <Typography color="text.secondary">Couldn't load this request. Try opening it again.</Typography>
+          </Stack>
+        )}
+
         {request && (
           <Stack spacing={2.5} sx={{ height: '100%' }}>
             <Stack direction="row" sx={{ justifyContent: 'space-between', alignItems: 'flex-start' }}>
